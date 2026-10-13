@@ -1,0 +1,30 @@
+services:
+  - type: web
+    name: pxi-api
+    runtime: docker
+    plan: starter
+    region: oregon
+    rootDir: server
+    dockerfilePath: ./Dockerfile
+    dockerContext: ./
+    autoDeployTrigger: commit
+    healthCheckPath: /health
+    disk:
+      name: pxi-api-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: PRAJAPATT_API_KEY
+        generateValue: true
+      - key: PRAJAPATT_MEMORY_DB
+        value: /var/data/memory.sqlite3
+      - key: PRAJAPATT_PRIMARY_BASE_URL
+        value: ""
+      - key: PRAJAPATT_PRIMARY_MODEL
+        value: prajapatt-finetuned
+      - key: PRAJAPATT_PRIMARY_API_KEY
+        sync: false
+      - key: OLLAMA_BASE_URL
+        value: ""
+      - key: OLLAMA_MODEL
+        value: llama3.2

@@ -1,0 +1,84 @@
+{
+  "version": "1.0",
+  "data_quality_rules": {
+    "text_validation": {
+      "min_length": 5,
+      "max_length": 2000,
+      "allow_empty": false,
+      "remove_special_chars": false,
+      "normalize_whitespace": true
+    },
+    "question_answer_validation": {
+      "must_have_question": true,
+      "must_have_answer": true,
+      "min_question_length": 5,
+      "max_question_length": 200,
+      "min_answer_length": 10,
+      "max_answer_length": 2000
+    },
+    "format_validation": {
+      "check_encoding": true,
+      "check_line_breaks": true,
+      "check_special_characters": true,
+      "allowed_encodings": ["utf-8"]
+    },
+    "semantic_validation": {
+      "check_language": false,
+      "remove_gibberish": true,
+      "min_coherence_score": 0.3,
+      "notes": "Enable language detection if needed"
+    },
+    "deduplication": {
+      "enabled": true,
+      "method": "sha256_hash",
+      "similarity_threshold": 0.95,
+      "notes": "Remove exact and near-duplicate records"
+    }
+  },
+  "quality_scoring": {
+    "factors": {
+      "length_appropriateness": 0.2,
+      "coherence": 0.3,
+      "relevance": 0.25,
+      "uniqueness": 0.25
+    },
+    "thresholds": {
+      "high_quality": 0.85,
+      "medium_quality": 0.6,
+      "low_quality": 0.3,
+      "reject_threshold": 0.2
+    }
+  },
+  "quality_checks": [
+    {
+      "name": "Not Empty",
+      "description": "Record should not be empty",
+      "action": "reject"
+    },
+    {
+      "name": "Min Length",
+      "description": "Content should meet minimum length",
+      "action": "reject"
+    },
+    {
+      "name": "Encoding Valid",
+      "description": "Valid UTF-8 encoding",
+      "action": "reject"
+    },
+    {
+      "name": "Duplicate",
+      "description": "Not a duplicate of existing record",
+      "action": "merge_with_highest_quality"
+    },
+    {
+      "name": "Language",
+      "description": "Primarily in expected language",
+      "action": "warn"
+    },
+    {
+      "name": "Gibberish Detection",
+      "description": "Not primarily gibberish",
+      "action": "quarantine"
+    }
+  ]
+}

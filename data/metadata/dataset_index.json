@@ -1,0 +1,37 @@
+{
+  "version": "2.0",
+  "total_records": 512,
+  "last_updated": "2026-04-06T20:50:56.116312",
+  "data_sources": {
+    "training_data.txt": {
+      "path": "raw\\v1.0\\training_data.txt",
+      "size_mb": 0.05,
+      "last_updated": "2026-04-06T20:50:56.116470"
+    }
+  },
+  "processed": {
+    "train": {
+      "records": 409,
+      "last_processed": "2026-04-06T20:50:56.116351"
+    },
+    "validation": {
+      "records": 51,
+      "last_processed": "2026-04-06T20:50:56.116352"
+    },
+    "test": {
+      "records": 51,
+      "last_processed": "2026-04-06T20:50:56.116353"
+    }
+  },
+  "user_data": {
+    "total_users": 0,
+    "total_interactions": 0,
+    "latest_interaction": null
+  },
+  "quality_metrics": {
+    "high_quality_records": 509,
+    "medium_quality_records": 0,
+    "low_quality_records": 3,
+    "average_quality_score": 0.995
+  }
+}

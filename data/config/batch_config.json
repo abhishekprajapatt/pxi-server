@@ -1,0 +1,33 @@
+{
+  "version": "1.0",
+  "batch_processing": {
+    "max_records_per_batch": 1000,
+    "batch_format": "jsonl",
+    "compression": "none",
+    "notes": "Adjust max_records based on your GPU memory"
+  },
+  "data_split": {
+    "training_ratio": 0.8,
+    "validation_ratio": 0.1,
+    "test_ratio": 0.1,
+    "random_seed": 42,
+    "shuffle": true
+  },
+  "processing": {
+    "remove_duplicates": true,
+    "remove_empty_records": true,
+    "min_quality_score": 0.5,
+    "encoding": "utf-8"
+  },
+  "pipeline": {
+    "auto_process": true,
+    "auto_process_interval_hours": 6,
+    "auto_validate": true,
+    "auto_generate_batches": true
+  },
+  "memory_management": {
+    "streaming_mode": true,
+    "buffer_size_mb": 512,
+    "notes": "Use streaming for large datasets to avoid RAM overflow"
+  }
+}

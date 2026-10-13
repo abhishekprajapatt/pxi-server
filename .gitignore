@@ -1,0 +1,55 @@
+# Dependencies
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+
+# Virtual environments
+venv/
+env/
+ENV/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Model weights (usually stored in models/ folder)
+*.pt
+*.pth
+*.bin
+weights/**/*
+models/**/*
+!models/.gitkeep
+
+# Cache
+.cache/
+*.cache
+
+# Logs
+logs/
+*.log
+
+# Audio files (temp)
+/tmp/
+*.wav
+*.mp3
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Misc
+.env
+.env.local

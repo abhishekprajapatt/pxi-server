@@ -1,0 +1,73 @@
+{
+  "version": "1.0",
+  "description": "Data format schema for Prajapatt AI training",
+  "raw_data_format": {
+    "type": "text",
+    "format": "Q&A pairs",
+    "structure": {
+      "question": "string - starts with 'Q:'",
+      "separator": "newline",
+      "answer": "string - starts with 'A:'",
+      "record_separator": "double newline"
+    },
+    "example": "Q: What is AI?\nA: Artificial intelligence...\n\n",
+    "validation_rules": {
+      "min_question_length": 5,
+      "max_question_length": 500,
+      "min_answer_length": 10,
+      "max_answer_length": 2000,
+      "required_fields": ["Q:", "A:"]
+    }
+  },
+  "user_interactions_format": {
+    "type": "jsonl",
+    "format": "JSON Lines (one JSON object per line)",
+    "structure": {
+      "user_id": "string - unique user identifier",
+      "timestamp": "ISO 8601 - when interaction happened",
+      "input": "string - user's question/input",
+      "output": "string - AI's response",
+      "quality_score": "float 0-1 - manual or auto-assigned",
+      "source": "string - optional, where this data came from",
+      "metadata": "object - optional, additional info"
+    },
+    "example": "{\"user_id\": \"user_001\", \"timestamp\": \"2026-04-05T09:42:00\", \"input\": \"hello\", \"output\": \"Hi there!\", \"quality_score\": 0.95}",
+    "validation_rules": {
+      "required_fields": ["user_id", "timestamp", "input", "output"],
+      "quality_score_range": [0, 1],
+      "min_input_length": 1,
+      "max_input_length": 1000,
+      "min_output_length": 1,
+      "max_output_length": 2000
+    }
+  },
+  "processed_data_format": {
+    "type": "jsonl",
+    "format": "Processed training data ready for model",
+    "structure": {
+      "id": "string - unique record id",
+      "text": "string - combined Q&A or conversation",
+      "tokens": "integer - approximate token count",
+      "source": "string - where this came from (raw/v1.0, user_data, etc)",
+      "quality": "string - high/medium/low",
+      "added_date": "ISO 8601",
+      "hash": "string - SHA256 hash for deduplication"
+    },
+    "example": "{\"id\": \"rec_001\", \"text\": \"Q: What is AI?\\nA: Artificial intelligence...\", \"tokens\": 42, \"source\": \"raw/v1.0\", \"quality\": \"high\", \"added_date\": \"2026-04-01\", \"hash\": \"abc123\"}",
+    "batching": {
+      "max_records_per_file": 1000,
+      "naming_pattern": "batch_{number}.jsonl",
+      "index_file": "index.json"
+    }
+  },
+  "metadata_format": {
+    "type": "json",
+    "files": {
+      "dataset_index.json": "List of all data sources and their info",
+      "statistics.json": "Data statistics and metrics",
+      "data_quality.json": "Quality metrics and scores",
+      "changelog.md": "History of changes",
+      "version_control.json": "Version information"
+    }
+  }
+}
