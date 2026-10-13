@@ -4,14 +4,30 @@
 
 Full name/tagline: `Prajapatt eXtreme Intelligence`.
 
-The chat API can use your separately hosted, PXI-finetuned model as its
-primary model, with a remote Ollama server as fallback. Configure
-`PRAJAPATT_PRIMARY_BASE_URL` to use that hosted primary. If it is unset, the API
-uses a trained Prajapatt JAX checkpoint bundled with the API as primary. The API
-never starts a model server or downloads model weights on the machine running
-this gateway.
+The App Server exposes the authenticated chat API. It can use a separately
+hosted PXI-compatible endpoint as primary, with a remote Ollama server as
+fallback. When `PRAJAPATT_PRIMARY_BASE_URL` is unset, it loads the latest
+verified Prajapatt JAX release from private Cloudflare R2 onto its persistent
+disk. An activated R2 JAX release takes precedence over
+`PRAJAPATT_PRIMARY_BASE_URL`. The API never starts a model or downloads model
+weights onto your laptop.
 
 ## Hosted configuration
+
+The code is grouped by responsibility:
+
+- `app/`: App Server API, agent runtime, modalities, utilities, native scorer,
+  app tests, decoder, and the legacy model registry/artifacts.
+- `training/`: model-training scripts, GPU job Dockerfile and requirements,
+  training datasets/configuration/data tools, training registry, and tests.
+- `config.py`: architecture settings shared by App and Training code.
+- `model_store.py`: shared release handoff between Training Server, private
+  Cloudflare R2, and App Server.
+- Root files: server-wide deployment/build setup, secret-free Docker/Render
+  configuration, CI, diagnostics, packaging, and documentation.
+
+The current Render Blueprint deploys the App Server. The Training Server has a
+separate GPU job image; training is not started by the App Server deployment.
 
 Set these environment variables in the hosting service:
 
@@ -58,14 +74,33 @@ Render generates `PRAJAPATT_API_KEY` for API-client authentication when the
 Blueprint creates the service. Send that value in the Authorization header (or
 the `X-API-Key` header) when calling PXI; never put secrets in source control. The
 `PRAJAPATT_API_KEYS` JSON map remains supported for managing multiple API users.
-Enter model service credentials in Render's environment settings. Set
+Configure `PXI_R2_ACCOUNT_ID`, `PXI_R2_BUCKET`, `PXI_R2_ACCESS_KEY_ID`, and
+`PXI_R2_SECRET_ACCESS_KEY` in Render's environment settings. Create a private
+R2 bucket and a bucket-scoped Object Read & Write token. Render generates
+`PXI_MODEL_DEPLOYMENT_KEY`; copy its value into the Training Server's secret
+settings together with `PXI_APP_SERVER_URL`. The Training Server publishes
+immutable, checksum-verified releases to R2, then calls the App Server's
+authenticated activation endpoint. R2 credentials and deployment keys must
+never be committed to source control.
+
+The `training/` folder contains the separate GPU training job image. Render's
+App Server deployment does not start training; run that image on a hosted GPU
+runtime with curated training data and R2 credentials. Set
+`PXI_APP_SERVER_URL` to the deployed App Server URL and copy the App Server's
+generated `PXI_MODEL_DEPLOYMENT_KEY` into the Training Server secrets. Run
+`python -m training.train --data /path/to/curated.jsonl` in that hosted job.
+After training, the job uploads the release to R2 and asks the App Server to
+activate it. Training aborts when a GPU is not available. Do not run the
+training job on a laptop.
+
+Set
 `PRAJAPATT_PRIMARY_BASE_URL` to your hosted PXI-compatible inference endpoint
 and `OLLAMA_BASE_URL` to your remote Ollama endpoint before expecting chat
 requests to work. The blueprint does not train the model during build or
-deployment, and it does not start either model on your laptop. It deploys only
-the API gateway; model training and inference must be provided by separately
-hosted compute. The persistent disk and selected Render service plan may incur
-charges; confirm current pricing in Render before creating the service.
+deployment, and it does not start either model on your laptop. It deploys the
+App Server only; the Training Server is a separate GPU job. The persistent disk
+and selected Render service plan may incur charges; confirm current pricing in
+Render before creating the service.
 
 ## Efficient model approach
 
@@ -106,7 +141,7 @@ base model's licence before training or deployment. Pass a different compatible
 base model ID with `--base-model` when needed; memory depends on the base
 architecture, sequence length, and GPU. The script downloads base weights on
 the hosted training machine, reads JSON/JSONL records, creates a 4-bit NF4
-QLoRA adapter, and saves the adapter plus metadata under `models/adapters/`.
+QLoRA adapter, and saves the adapter plus metadata under `training/models/adapters/`.
 It does not overwrite an existing named adapter.
 
 For training data, use a separate curated JSONL file on the hosted GPU machine.
@@ -119,11 +154,11 @@ records evaluation loss; that is not a substitute for a task-specific quality
 evaluation.
 
 Training commands below are instructions for a **hosted Linux GPU machine
-only**; they have not been run from this laptop. The custom PXI-800M JAX
-training script is `python -m training.train`; the optional QLoRA example is:
+only**; they have not been run from this laptop. The custom PXI-800M JAX training script is
+`python -m training.train --data /path/to/curated.jsonl`; the optional QLoRA example is:
 
 ```sh
-python -m pip install -r requirements-qlora.txt
+python -m pip install -r training/requirements-qlora.txt
 PRAJAPATT_HOSTED_TRAINING=1 python -m training.finetune_qlora \
   --base-model Qwen/Qwen2.5-3B-Instruct \
   --data /workspace/prajapatt-curated.jsonl \
@@ -143,7 +178,7 @@ with the model, GPU, batch/sequence settings, and library versions. A
 quantized inference model also needs extra VRAM for runtime overhead and its
 context/KV cache.
 
-Install `requirements-qlora.txt` only inside the hosted Linux GPU training
+Install `training/requirements-qlora.txt` only inside the hosted Linux GPU training
 environment. Use a dedicated CUDA GPU job/instance that can be stopped after
 training; do not run the training environment on the laptop. The bill is the
 GPU provider's hourly rate multiplied by download, training, and evaluation
@@ -195,6 +230,6 @@ JAX or load the small JAX checkpoint on the gateway. Install the full
 `requirements.txt` only if the JAX checkpoint is intended to run in the API
 process itself.
 
-Run the API with `python -m api`. It binds to `0.0.0.0` by default for hosted
+Run the API with `python -m app.api`. It binds to `0.0.0.0` by default for hosted
 platform port forwarding; set `PRAJAPATT_API_HOST` to override the bind address
 when needed.

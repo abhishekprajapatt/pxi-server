@@ -189,7 +189,7 @@ class PrajapattAI:
         top_p: float = 0.9,
         seed: int = 0,
     ) -> None:
-        from src.agent.jax_reasoner import JaxCheckpointReasoner
+        from app.src.agent.jax_reasoner import JaxCheckpointReasoner
 
         root = Path(server_root) if server_root else Path(__file__).resolve().parents[2]
         self.reasoner = JaxCheckpointReasoner(
@@ -215,7 +215,7 @@ class PrajapattAI:
         )
 
     def text(self, prompt: str) -> str:
-        from src.agent.runtime import ConversationMessage
+        from app.src.agent.runtime import ConversationMessage
 
         if not prompt or not prompt.strip():
             raise ValueError("Prompt cannot be empty.")

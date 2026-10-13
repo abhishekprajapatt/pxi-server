@@ -5,8 +5,8 @@ import unittest
 import jax
 import jax.numpy as jnp
 
-from src.agent.jax_reasoner import _generation_budget
-from src.core.model import PrajapattAIModel
+from app.src.agent.jax_reasoner import _generation_budget
+from app.src.core.model import PrajapattAIModel
 from training.train import _extract_text
 
 

@@ -13,7 +13,7 @@ from typing import Any
 
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_OUTPUT = ROOT / "models" / "adapters"
+DEFAULT_OUTPUT = Path(__file__).resolve().parent / "models" / "adapters"
 
 
 def load_examples(data_path: Path) -> list[dict[str, Any]]:

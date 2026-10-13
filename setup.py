@@ -7,7 +7,7 @@ from setuptools import setup, find_packages
 from pathlib import Path
 
 # Read README
-readme_path = Path(__file__).parent / "readme.md"
+readme_path = Path(__file__).parent / "README.md"
 long_description = readme_path.read_text() if readme_path.exists() else ""
 
 # Read requirements
@@ -25,7 +25,7 @@ setup(
     name="prajapatt_ai",
     version="1.0.0",
     author="Abhishek Prajapatt",
-    description="Advanced Offline AI - Train and Deploy Locally",
+    description="PXI hosted App Server and model-training tools",
     long_description=long_description,
     long_description_content_type="text/markdown",
     url="https://github.com/abhishekprajapatt/prajapatt-ai",
@@ -39,9 +39,11 @@ setup(
     ],
     python_requires=">=3.9",
     install_requires=requirements,
+    packages=find_packages(include=["app", "app.*", "training", "training.*"]),
+    py_modules=["config", "model_store"],
     entry_points={
         "console_scripts": [
-            "prajapatt-ai=main:main",
+            "prajapatt-ai=app.main:main",
         ],
     },
 )

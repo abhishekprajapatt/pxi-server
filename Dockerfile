@@ -18,12 +18,13 @@ RUN apt-get update \
     && mkdir -p /var/data \
     && chown app:app /var/data
 
-COPY --chown=app:app api ./api
-COPY --chown=app:app src ./src
+COPY --chown=app:app app ./app
+COPY --chown=app:app config.py ./config.py
+COPY --chown=app:app model_store.py ./model_store.py
 COPY --chmod=755 docker-entrypoint.sh /usr/local/bin/docker-entrypoint
 
 ENTRYPOINT ["/usr/local/bin/docker-entrypoint"]
 
 EXPOSE 8000
 
-CMD ["python", "-m", "api"]
+CMD ["python", "-m", "app.api"]

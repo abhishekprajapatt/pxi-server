@@ -43,7 +43,7 @@ class JaxCheckpointReasoner(Reasoner):
         from flax import serialization
         from tokenizers import Tokenizer
 
-        from src.core.model import PrajapattAIModel
+        from app.src.core.model import PrajapattAIModel
 
         root = Path(server_root).resolve()
         models_dir = (root / "models").resolve()

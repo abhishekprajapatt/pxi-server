@@ -15,13 +15,13 @@ print("=" * 80 + "\n")
 # CHECK 1: Model files exist (JAX params structure in models/ folder)
 # ============================================================================
 
-model_path = Path("models/internal/base/prajapatt-ai-29M-v1")
+model_path = Path("app/models/internal/base/prajapatt-ai-29M-v1")
 if model_path.exists() and (model_path / "config.json").exists():
     size = sum(f.stat().st_size for f in model_path.rglob('*') if f.is_file()) / (1024*1024)
     print(f"✅ JAX Model found: prajapatt-ai-29M-v1/ ({size:.1f} MB)")
     print(f"   Backend: JAX + Flax (no PyTorch .pth files)")
 else:
-    old_model = Path("weights/miniai_trained.pth")
+    old_model = Path("app/models/internal/base/prajapatt-ai-29M-v1/model.pth")
     if old_model.exists():
         size = old_model.stat().st_size / (1024*1024)
         print(f"⚠️  Old PyTorch model found: weights/miniai_trained.pth ({size:.1f} MB) [DEPRECATED]")
@@ -34,7 +34,9 @@ else:
 # CHECK 2: Training metadata
 # ============================================================================
 
-metadata_path = Path("models/internal/base/prajapatt-ai-29M-v1/training_metadata.json")
+metadata_path = Path(
+    "app/models/internal/base/prajapatt-ai-29M-v1/training_metadata.json"
+)
 if metadata_path.exists():
     try:
         metadata = json.load(open(metadata_path))
@@ -68,9 +70,9 @@ except ImportError:
 
 required_files = [
     "training/train.py",
-    "api/main.py",
-    "main.py",
-    "decode.py",
+    "app/api/main.py",
+    "app/main.py",
+    "app/decode.py",
     "package.py",
     "requirements.txt"
 ]
@@ -96,7 +98,7 @@ if model_path.exists() and all_good:
     print("✅ System ready!\n")
     print("Next steps:")
     print("  1. Train: python -m training.train")
-    print("  2. Chat: python main.py")
+    print("  2. Chat: python -m app.main")
     print("  3. Deploy: python package.py\n")
 else:
     print("❌ Issues found - fix above before running\n")

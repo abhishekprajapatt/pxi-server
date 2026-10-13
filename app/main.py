@@ -17,7 +17,7 @@ class PrajapattAIApp:
     
     def __init__(self, model_id=None):
         """Initialize from a trained Prajapatt JAX release; never use random weights."""
-        from src.agent.jax_reasoner import JaxCheckpointReasoner
+        from app.src.agent.jax_reasoner import JaxCheckpointReasoner
 
         self.reasoner = JaxCheckpointReasoner(
             server_root=Path(__file__).resolve().parent,
@@ -29,7 +29,7 @@ class PrajapattAIApp:
         print("Prajapatt local JAX checkpoint loaded.")
         print(f"Model config: {self.reasoner.config}")
         
-        self.data_dir = BASE_PATH / "data"
+        self.data_dir = BASE_PATH.parent / "training" / "data"
         self.data_dir.mkdir(exist_ok=True)
         
         # Training is an explicit operation, separate from chat inference.
@@ -118,7 +118,7 @@ class PrajapattAIApp:
 
     def generate(self, prompt: str) -> dict[str, object]:
         """Generate text with the same trained checkpoint used by the API."""
-        from src.agent.runtime import ConversationMessage
+        from app.src.agent.runtime import ConversationMessage
 
         if not prompt or not prompt.strip():
             raise ValueError("Prompt cannot be empty.")
@@ -239,7 +239,7 @@ class PrajapattAIApp:
         Custom image analysis: color distribution, brightness, contrast, edges, texture
         """
         try:
-            from src.modalities.vision import VisionModule
+            from app.src.modalities.vision import VisionModule
             vision = VisionModule()
             img_desc = vision.forward(image_path)
             
@@ -264,7 +264,7 @@ class PrajapattAIApp:
         Custom audio analysis: frequency, amplitude, silence, sound patterns
         """
         try:
-            from src.modalities.audio import AudioModule
+            from app.src.modalities.audio import AudioModule
             audio = AudioModule()
             audio_desc = audio.forward(audio_path)
             
@@ -289,7 +289,7 @@ class PrajapattAIApp:
         Supported formats: .pdf, .docx, .doc, .txt, .xlsx, .xls, .csv
         """
         try:
-            from src.modalities.file_processor import FileProcessor
+            from app.src.modalities.file_processor import FileProcessor
             processor = FileProcessor()
             
             # Process file and get content + description

@@ -1,0 +1,7 @@
+# Install in a hosted Linux environment with an NVIDIA GPU runtime.
+-r ../requirements-gateway.txt
+jax[cuda12]>=0.4.35,<1
+flax>=0.10,<1
+optax>=0.2,<1
+numpy>=1.26,<3
+tokenizers>=0.20,<1

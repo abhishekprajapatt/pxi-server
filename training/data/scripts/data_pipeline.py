@@ -23,12 +23,13 @@ logging.basicConfig(
     format='%(asctime)s - %(levelname)s - %(message)s'
 )
 logger = logging.getLogger(__name__)
+DEFAULT_DATA_DIR = Path(__file__).resolve().parents[1]
 
 
 class DataPipeline:
     """Orchestrate complete data processing pipeline"""
     
-    def __init__(self, data_dir: str = "data"):
+    def __init__(self, data_dir: str = str(DEFAULT_DATA_DIR)):
         self.data_dir = Path(data_dir)
         self.raw_dir = self.data_dir / "raw"
         self.processed_dir = self.data_dir / "processed"
@@ -245,7 +246,7 @@ def main():
                        help="Run once or schedule to run periodically")
     parser.add_argument("--interval", type=int, default=6,
                        help="Interval in hours for scheduled runs")
-    parser.add_argument("--data-dir", default="data",
+    parser.add_argument("--data-dir", default=str(DEFAULT_DATA_DIR),
                        help="Path to data directory")
     
     args = parser.parse_args()

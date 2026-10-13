@@ -27,6 +27,9 @@ ENV/
 weights/**/*
 models/**/*
 !models/.gitkeep
+app/models/**/*
+!app/models/registry.json
+training/models/**/*
 
 # Cache
 .cache/

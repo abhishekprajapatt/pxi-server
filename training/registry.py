@@ -22,14 +22,10 @@ class ModelVersionManager:
     
     def __init__(self, base_path=None):
         if base_path is None:
-            base_path = Path.cwd()
-            if base_path.name != "prajapatt-ai":
-                parent = base_path.parent / "prajapatt-ai"
-                if parent.exists():
-                    base_path = parent
+            base_path = Path(__file__).resolve().parents[1]
         
         self.base_path = Path(base_path)
-        self.models_dir = self.base_path / "models"  # ← CHANGED from weights!
+        self.models_dir = self.base_path / "training" / "models"
         self.internal_dir = self.models_dir / "internal"
         self.registry_file = self.models_dir / "registry.json"
         
@@ -235,8 +231,8 @@ class ModelVersionManager:
         checkpoint_dir = self.get_checkpoint_dir()
         
         print(f"\n✅ AUTO-CREATED directories (INTERNAL):")
-        print(f"   Model: models/internal/{folder_type}/{model_path.name}/")
-        print(f"   Checkpoints: models/internal/checkpoints/{model_path.name}/")
+        print(f"   Model: training/models/internal/{folder_type}/{model_path.name}/")
+        print(f"   Checkpoints: training/models/internal/checkpoints/{model_path.name}/")
         print(f"   Registry: registry.json")
         
         return {

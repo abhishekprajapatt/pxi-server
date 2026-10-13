@@ -1,0 +1,26 @@
+{
+  "models": [
+    {
+      "brand_name": "PXI",
+      "brand_full_name": "Prajapatt eXtreme Intelligence",
+      "name": "PXI-800M",
+      "type": "base",
+      "status": "architecture_target_untrained",
+      "trained": false,
+      "config": {
+        "hidden_dim": 1280,
+        "num_layers": 40,
+        "num_heads": 20,
+        "head_dim": 64,
+        "ff_dim": 5120,
+        "vocab_size": 4096,
+        "seq_len": 2048,
+        "total_params": 800207360
+      },
+      "metadata": {
+        "note": "Architecture target only; no trained 800M checkpoint exists yet."
+      }
+    }
+  ],
+  "current_model": "PXI-800M"
+}

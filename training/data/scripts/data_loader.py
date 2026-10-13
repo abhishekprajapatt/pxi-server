@@ -13,12 +13,13 @@ import logging
 # Setup logging
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
+DEFAULT_DATA_DIR = Path(__file__).resolve().parents[1]
 
 
 class DataLoader:
     """Load data efficiently from Prajapatt AI structure"""
     
-    def __init__(self, data_dir: str = "data"):
+    def __init__(self, data_dir: str = str(DEFAULT_DATA_DIR)):
         self.data_dir = Path(data_dir)
         self.config_dir = self.data_dir / "config"
         self.processed_dir = self.data_dir / "processed"

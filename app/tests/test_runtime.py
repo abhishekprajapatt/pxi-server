@@ -11,20 +11,20 @@ from unittest.mock import MagicMock, patch
 
 from PIL import Image
 
-from api.main import ChatMessage, _calculate, _prepare_conversation
-from src.agent.memory import MemoryEntry, MemoryStore
-from src.agent.model_router import (
+from app.api.main import ChatMessage, _calculate, _prepare_conversation
+from app.src.agent.memory import MemoryEntry, MemoryStore
+from app.src.agent.model_router import (
     HostedPrajapattReasoner,
     OllamaReasoner,
     PrimaryWithFallbackReasoner,
 )
-from src.agent.runtime import (
+from app.src.agent.runtime import (
     CognitiveRuntime,
     ConversationMessage,
     Decision,
     ToolCall,
 )
-from src.agent.tools import ToolExecutionDenied, ToolRegistry, ToolSpec
+from app.src.agent.tools import ToolExecutionDenied, ToolRegistry, ToolSpec
 
 
 class ScriptedReasoner:
@@ -185,7 +185,7 @@ class CognitiveRuntimeTests(unittest.TestCase):
         self.assertEqual(images, (encoded_image,))
 
     def test_native_memory_ranker_fallback_matches_word_overlap(self) -> None:
-        from src.agent.native_ranker import NativeMemoryRanker
+        from app.src.agent.native_ranker import NativeMemoryRanker
 
         ranker = NativeMemoryRanker()
 
@@ -203,7 +203,7 @@ class CognitiveRuntimeTests(unittest.TestCase):
             _calculate("2 ** 100")
 
     def test_jax_generation_budget_reserves_prompt_context(self) -> None:
-        from src.agent.jax_reasoner import _generation_budget
+        from app.src.agent.jax_reasoner import _generation_budget
 
         prompt_tokens, output_tokens = _generation_budget(128, 512)
 
@@ -308,7 +308,7 @@ class CognitiveRuntimeTests(unittest.TestCase):
             HostedPrajapattReasoner("http://models.example.com", "prajapatt")
 
     def test_intent_router_routes_only_available_supported_tools(self) -> None:
-        from src.agent.intent_router import route_intent
+        from app.src.agent.intent_router import route_intent
 
         time_call = route_intent("What time is it?", {"current_time"})
         wake_word_call = route_intent(

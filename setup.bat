@@ -44,7 +44,7 @@ echo ========================================
 echo.
 echo To use Prajapatt AI:
 echo   1. Run: venv\Scripts\activate
-echo   2. Run: python main.py
+echo   2. Run: python -m app.main
 echo.
 echo Or use training:
 echo   python -m training.train
@@ -65,11 +65,11 @@ echo ✓ Dependencies installed
 REM Show device info
 echo.
 echo Device Information:
-python -c "from src.utils.device import DeviceManager; import json; print(json.dumps(DeviceManager.get_device_info(), indent=2))"
+python -c "from app.src.utils.device import DeviceManager; import json; print(json.dumps(DeviceManager.get_device_info(), indent=2))"
 
 echo.
 echo ✓ Setup complete!
 echo.
 echo To get started:
 echo   venv\Scripts\activate.bat
-echo   python main.py --interactive
+echo   python -m app.main --interactive

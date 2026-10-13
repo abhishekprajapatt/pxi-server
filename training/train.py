@@ -24,12 +24,13 @@ from flax.training import train_state
 from tokenizers import Tokenizer, decoders, models, pre_tokenizers, trainers
 
 from config import CONFIG
-from src.core.model import PrajapattAIModel
+from model_store import ModelStoreError, publish_model_release
+from app.src.core.model import PrajapattAIModel
 
 
 ROOT = Path(__file__).resolve().parents[1]
-MODEL_OUTPUT_DIR = ROOT / "models" / "releases"
-REGISTRY_PATH = ROOT / "models" / "training_registry.json"
+MODEL_OUTPUT_DIR = Path(__file__).resolve().parent / "models" / "releases"
+REGISTRY_PATH = Path(__file__).resolve().parent / "models" / "training_registry.json"
 SPECIAL_TOKENS = ["[UNK]", "[PAD]", "[BOS]", "[EOS]"]
 MIN_BYTE_BPE_VOCAB_SIZE = len(pre_tokenizers.ByteLevel.alphabet()) + len(
     SPECIAL_TOKENS
@@ -394,6 +395,8 @@ def train(args: argparse.Namespace) -> Path:
         metadata=metadata,
     )
     print(f"Saved model release: {release_dir}")
+    release_id = publish_model_release(release_dir)
+    print(f"Published and activated model release: {release_id}")
     return release_dir
 
 
@@ -443,6 +446,11 @@ def parse_args() -> argparse.Namespace:
 if __name__ == "__main__":
     try:
         train(parse_args())
-    except (FileNotFoundError, ValueError, json.JSONDecodeError) as error:
+    except (
+        FileNotFoundError,
+        ModelStoreError,
+        ValueError,
+        json.JSONDecodeError,
+    ) as error:
         print(f"Training setup failed: {error}", file=sys.stderr)
         sys.exit(2)

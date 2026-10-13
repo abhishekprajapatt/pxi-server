@@ -12,12 +12,26 @@ services:
     disk:
       name: pxi-api-data
       mountPath: /var/data
-      sizeGB: 1
+      sizeGB: 10
     envVars:
       - key: PRAJAPATT_API_KEY
         generateValue: true
       - key: PRAJAPATT_MEMORY_DB
         value: /var/data/memory.sqlite3
+      - key: PRAJAPATT_MODEL_ROOT
+        value: /var/data
+      - key: PXI_R2_ACCOUNT_ID
+        value: ""
+      - key: PXI_R2_BUCKET
+        value: ""
+      - key: PXI_R2_ACCESS_KEY_ID
+        sync: false
+      - key: PXI_R2_SECRET_ACCESS_KEY
+        sync: false
+      - key: PXI_R2_PREFIX
+        value: pxi/models
+      - key: PXI_MODEL_DEPLOYMENT_KEY
+        generateValue: true
       - key: PRAJAPATT_PRIMARY_BASE_URL
         value: ""
       - key: PRAJAPATT_PRIMARY_MODEL

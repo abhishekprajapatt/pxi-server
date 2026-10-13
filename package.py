@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """
-PACKAGE.PY - Create Prajapatt AI Distribution
-Packages model and code for users to download
+PACKAGE.PY - Create a code distribution without local datasets or model weights
 """
 
 import os
@@ -25,27 +24,26 @@ zip_path = output_dir / f"{package_name}.zip"
 
 # Files to include
 include_files = [
-    "main.py",
+    "app/main.py",
     "training/train.py",
-    "decode.py",
+    "app/decode.py",
     "diagnosis.py",
     "config.py",
-    "registry.py",
+    "training/registry.py",
+    "model_store.py",
+    "training/requirements-qlora.txt",
+    "app/models/registry.json",
     "setup.bat",
     "setup.sh",
     "setup.py",
     "requirements.txt",
 ]
-if Path("readme.md").is_file():
-    include_files.append("readme.md")
+if Path("README.md").is_file():
+    include_files.append("README.md")
 
 include_dirs = [
-    "api",
+    "app",
     "training",
-    "src",
-    "models",
-    "data",
-    "configs",
 ]
 
 print(f"Creating package: {zip_path}\n")
@@ -69,9 +67,15 @@ with zipfile.ZipFile(zip_path, 'w', zipfile.ZIP_DEFLATED) as zf:
         dpath = Path(dirpath)
         if dpath.is_dir():
             for fpath in dpath.rglob("*"):
-                if fpath.is_file():
-                    arcname = str(fpath)
-                    zf.write(fpath, arcname=arcname)
+                if not fpath.is_file():
+                    continue
+                relative_path = fpath.relative_to(dpath)
+                excluded_parts = {"__pycache__", "tests", "data", "models"}
+                if any(part in excluded_parts for part in relative_path.parts):
+                    continue
+                if fpath.suffix in {".pyc", ".pt", ".pth", ".bin", ".msgpack"}:
+                    continue
+                zf.write(fpath, arcname=str(fpath))
             print(f"  ✅ {dirpath}/")
 
 # Get zip size
@@ -90,7 +94,7 @@ Users can now:
 1. Download: prajapatt_ai_v*.zip
 2. Extract: unzip prajapatt_ai_v*.zip
 3. Install: python setup.py
-4. Run: python main.py
+4. Run: python -m app.main
 
 ✅ Prajapatt AI ready to distribute!
 """)

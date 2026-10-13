@@ -1,4 +1,4 @@
-"""Run the local Prajapatt HTTP API with ``python -m api``."""
+"""Run the PXI application API with ``python -m app.api``."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ import uvicorn
 
 if __name__ == "__main__":
     uvicorn.run(
-        "api.main:app",
+        "app.api.main:app",
         host=os.environ.get("PRAJAPATT_API_HOST", "0.0.0.0"),
         port=int(
             os.environ.get(

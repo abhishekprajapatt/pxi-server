@@ -13,8 +13,12 @@ htmlcov
 tests
 data
 models
-training
+app/models
 native
 *.log
 .env
 .env.*
+training/data
+training/**/*.jsonl
+training/**/*.csv
+training/**/*.parquet

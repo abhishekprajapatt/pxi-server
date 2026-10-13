@@ -1,4 +1,4 @@
-"""Authenticated OpenAI-compatible API for Prajapatt's hosted agent runtime."""
+"""Authenticated OpenAI-compatible API for the PXI application server."""
 
 from __future__ import annotations
 
@@ -26,18 +26,19 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field, model_validator
 from PIL import Image, UnidentifiedImageError
 
-from src.agent.jax_reasoner import JaxCheckpointReasoner
-from src.agent.memory import MemoryStore
-from src.agent.model_router import (
+from app.src.agent.jax_reasoner import JaxCheckpointReasoner
+from app.src.agent.memory import MemoryStore
+from app.src.agent.model_router import (
     HostedPrajapattReasoner,
     OllamaReasoner,
     PrimaryWithFallbackReasoner,
 )
-from src.agent.runtime import (
+from app.src.agent.runtime import (
     CognitiveRuntime,
     ConversationMessage,
 )
-from src.agent.tools import ToolExecutionDenied, ToolRegistry, ToolSpec
+from app.src.agent.tools import ToolExecutionDenied, ToolRegistry, ToolSpec
+from model_store import ModelStoreError, sync_current_model_release
 
 
 def _load_api_keys() -> dict[str, str]:
@@ -83,6 +84,7 @@ _PRIMARY_MODEL = os.environ.get(
     "prajapatt-finetuned",
 ).strip()
 _PRIMARY_API_KEY = os.environ.get("PRAJAPATT_PRIMARY_API_KEY", "")
+_MODEL_DEPLOYMENT_KEY = os.environ.get("PXI_MODEL_DEPLOYMENT_KEY", "")
 _OLLAMA_BASE_URL = os.environ.get("OLLAMA_BASE_URL", "").strip()
 _OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "llama3.2").strip()
 _PRIMARY_TIMEOUT_SECONDS = float(
@@ -95,6 +97,10 @@ _MEMORY_PATH = Path(
         str(Path(__file__).resolve().parents[1] / "data" / "memory.sqlite3"),
     )
 )
+_SERVER_ROOT = Path(__file__).resolve().parents[2]
+_MODEL_ROOT = Path(
+    os.environ.get("PRAJAPATT_MODEL_ROOT", str(_SERVER_ROOT / "app"))
+).resolve()
 _MAX_TOOL_CALLS = int(os.environ.get("PRAJAPATT_MAX_TOOL_CALLS", "4"))
 _MAX_NEW_TOKENS = int(os.environ.get("PRAJAPATT_MAX_NEW_TOKENS", "512"))
 _MAX_CONTEXT_TOKENS = int(os.environ.get("PRAJAPATT_MAX_CONTEXT_TOKENS", "2048"))
@@ -136,6 +142,8 @@ app = FastAPI(
 )
 
 _runtime: Optional[CognitiveRuntime] = None
+_model_sync_lock = threading.Lock()
+_model_sync_attempted = False
 _logger = logging.getLogger(__name__)
 _CALCULATOR_OPERATORS = {
     ast.Add: operator.add,
@@ -151,8 +159,7 @@ _CALCULATOR_OPERATORS = {
 
 
 def _has_trained_jax_release() -> bool:
-    server_root = Path(__file__).resolve().parents[1]
-    models_dir = server_root / "models"
+    models_dir = _MODEL_ROOT / "models"
     registry_path = models_dir / "training_registry.json"
     if not registry_path.is_file():
         return False
@@ -173,7 +180,7 @@ def _has_trained_jax_release() -> bool:
     )
     if not release or not isinstance(release.get("path"), str):
         return False
-    release_dir = (server_root / release["path"]).resolve()
+    release_dir = (_MODEL_ROOT / release["path"]).resolve()
     try:
         release_dir.relative_to(models_dir.resolve())
     except ValueError:
@@ -182,6 +189,23 @@ def _has_trained_jax_release() -> bool:
         (release_dir / filename).is_file()
         for filename in ("config.json", "tokenizer.json", "model.msgpack")
     )
+
+
+def _sync_configured_model_release() -> None:
+    global _model_sync_attempted
+    if not os.environ.get("PXI_R2_BUCKET", "").strip():
+        return
+    with _model_sync_lock:
+        if _model_sync_attempted:
+            return
+        try:
+            sync_current_model_release(_MODEL_ROOT)
+        except ModelStoreError as error:
+            raise HTTPException(
+                status_code=503,
+                detail=f"Could not load the hosted Prajapatt model release: {error}",
+            ) from error
+        _model_sync_attempted = True
 
 
 class ImageURL(BaseModel):
@@ -231,6 +255,14 @@ class ChatCompletionRequest(BaseModel):
                 f"Combined message text cannot exceed {_MAX_INPUT_CHARACTERS} characters."
             )
         return self
+
+
+class ModelActivationRequest(BaseModel):
+    release_id: str = Field(
+        min_length=1,
+        max_length=160,
+        pattern=r"^[a-z0-9][a-z0-9-]{0,159}$",
+    )
 
 
 def _calculate(expression: str) -> str:
@@ -308,6 +340,7 @@ def _authenticate(
 def _get_runtime() -> CognitiveRuntime:
     global _runtime
     if _runtime is None:
+        _sync_configured_model_release()
         tools = ToolRegistry()
         tools.register(
             ToolSpec(
@@ -329,7 +362,20 @@ def _get_runtime() -> CognitiveRuntime:
             )
         )
         primary = None
-        if _PRIMARY_BASE_URL:
+        if _has_trained_jax_release():
+            try:
+                primary = JaxCheckpointReasoner(
+                    server_root=_MODEL_ROOT,
+                    model_id=_JAX_MODEL_ID,
+                    max_new_tokens=_MAX_NEW_TOKENS,
+                    max_context_tokens=_MAX_CONTEXT_TOKENS,
+                )
+            except (FileNotFoundError, ImportError, OSError, RuntimeError, ValueError) as error:
+                _logger.warning(
+                    "Prajapatt primary model could not be loaded; trying configured endpoint or Ollama fallback (%s).",
+                    type(error).__name__,
+                )
+        if primary is None and _PRIMARY_BASE_URL:
             try:
                 primary = HostedPrajapattReasoner(
                     base_url=_PRIMARY_BASE_URL,
@@ -343,20 +389,6 @@ def _get_runtime() -> CognitiveRuntime:
                     status_code=503,
                     detail=f"Hosted Prajapatt primary configuration is invalid: {error}",
                 ) from error
-        elif _has_trained_jax_release():
-            try:
-                primary = JaxCheckpointReasoner(
-                    server_root=Path(__file__).resolve().parents[1],
-                    model_id=_JAX_MODEL_ID,
-                    max_new_tokens=_MAX_NEW_TOKENS,
-                    max_context_tokens=_MAX_CONTEXT_TOKENS,
-                )
-            except (FileNotFoundError, ImportError, OSError, RuntimeError, ValueError) as error:
-                _logger.warning(
-                    "Prajapatt primary model could not be loaded; trying Ollama fallback (%s).",
-                    type(error).__name__,
-                )
-
         fallback = None
         if _OLLAMA_BASE_URL:
             try:
@@ -571,8 +603,47 @@ def health() -> dict[str, object]:
         "reasoning_backend": "hosted-prajapatt-primary-with-ollama-fallback",
         "reasoning_model_configured": bool(_PRIMARY_BASE_URL)
         or _has_trained_jax_release(),
+        "model_storage_configured": bool(
+            os.environ.get("PXI_R2_BUCKET", "").strip()
+        ),
         "ollama_fallback_configured": bool(_OLLAMA_BASE_URL),
     }
+
+
+@app.post("/internal/model-releases/activate")
+def activate_model_release(
+    body: ModelActivationRequest,
+    authorization: Optional[str] = Header(default=None),
+) -> dict[str, str]:
+    global _runtime, _model_sync_attempted
+    scheme, separator, credential = (authorization or "").partition(" ")
+    if (
+        not _MODEL_DEPLOYMENT_KEY
+        or not separator
+        or scheme.lower() != "bearer"
+        or not credential.isascii()
+        or not hmac.compare_digest(credential.strip(), _MODEL_DEPLOYMENT_KEY)
+    ):
+        raise HTTPException(status_code=401, detail="Invalid deployment credential.")
+    with _model_sync_lock:
+        try:
+            release_id = sync_current_model_release(
+                _MODEL_ROOT,
+                expected_release_id=body.release_id,
+            )
+        except ModelStoreError as error:
+            raise HTTPException(
+                status_code=503,
+                detail=f"Could not activate model release: {error}",
+            ) from error
+        if release_id is None:
+            raise HTTPException(
+                status_code=404,
+                detail="No published model release is available in model storage.",
+            )
+        _runtime = None
+        _model_sync_attempted = True
+    return {"status": "activated", "release_id": release_id}
 
 
 @app.get("/v1/models")
@@ -581,6 +652,7 @@ def list_models(
     x_api_key: Optional[str] = Header(default=None),
 ) -> dict[str, object]:
     _authenticate(authorization, x_api_key)
+    _sync_configured_model_release()
     if not (_PRIMARY_BASE_URL or _has_trained_jax_release() or _OLLAMA_BASE_URL):
         raise HTTPException(
             status_code=503,
